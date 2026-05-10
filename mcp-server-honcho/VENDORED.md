@@ -1,58 +1,72 @@
 # Honcho MCP Server — Provenance
 
-## Status: stub (upstream integration pending)
+## Status: live (self-hosted via `@honcho-ai/sdk`)
 
-No upstream Honcho project currently ships an MCP server that implements the
-`MemoryProvider` ABC defined in PRD §3.5.b. This directory therefore ships a
-no-op stub that satisfies the ABC tool surface so Loam can wire `loam-honcho`
-into `.mcp.json` today and swap in a real implementation later without a
-configuration change.
+This server wraps the official `@honcho-ai/sdk` (npm) against a user-supplied
+Honcho backend. The backend is the open-source `plastic-labs/honcho` stack — a
+FastAPI/Postgres service the user runs locally via `docker compose`. No SaaS
+dependency, no Honcho API key required by default (self-hosted dev mode ships
+with `AUTH_USE_AUTH=false`).
+
+## Running locally
+
+```sh
+git clone https://github.com/plastic-labs/honcho.git
+cd honcho
+docker compose -f docker-compose.yml.example up -d
+# wait for http://localhost:8000/health to return 200
+```
+
+Then run `/learning-loop-setup` inside Claude Code and answer "y" to the Honcho
+opt-in. Defaults point at `http://localhost:8000` with workspace `loam` and peers
+`default-user` / `loam-agent`.
+
+## Activation gate
+
+The five MemoryProvider tools and every hook that reaches into Honcho are gated
+on `~/.claude/settings.json` having both `memory.provider === 'honcho-bundled'`
+and a non-empty `honcho.base_url`. Until the user opts in via setup, all five
+tools return `{ok: false, reason: 'not_configured'}` and hooks ship local-only
+output. The kill switch `LOAM_DISABLE_HONCHO=1` forces the not-configured path
+even when settings opt in — useful for tests and CI.
+
+## Tool ↔ SDK mapping
+
+| Tool | SDK call |
+|---|---|
+| `inject_context` | `client.session(id).context({summary, tokens, peerTarget})` |
+| `prefetch` | `client.session(id).search(query, {limit})` |
+| `sync` | `client.session(id).addMessages([{peerId, content, metadata}])` |
+| `extract_on_end` | `client.scheduleDream({observer, session})` |
+| `mirror_write` | `client.peer(id).setMetadata({key: value})` |
+
+The shared client lives at `src/lib/honcho-client.js`. It is the only point of
+contact with `@honcho-ai/sdk` — every caller (the five tool handlers, the
+SessionStart memory-inject hook, the UserPromptSubmit prefetch hook, the
+detached `honcho-sync` and `honcho-extract` children, and the `loam-memory` MCP
+tool's mirror-write side-effect) goes through it. The client wraps each call in
+a per-method timeout (`Promise.race`) and catches all errors, returning
+`{ok: false, reason: 'timeout'|'call_failed'|'not_configured'|'sdk_missing'}`.
+No Honcho failure can crash a hook or a tool call.
+
+## Build-time wiring
+
+`@honcho-ai/sdk` is marked external in `scripts/build.mjs` and copied to
+`dist/node_modules/@honcho-ai/` (recursive — bundles its nested `zod` along).
+`honcho-client.js` ships as a separate esbuild entrypoint in
+`dist/mcp-server-honcho/src/lib/` so cross-process consumers (loam memory tool,
+hooks) can `require()` it via `${CLAUDE_PLUGIN_ROOT}` resolution at runtime.
 
 ## Upstream survey (2026-05-09)
 
-| Repo / package | License | Why not vendorable as-is |
+| Repo / package | License | Why we chose / didn't choose it |
 |---|---|---|
-| [`plastic-labs/honcho`](https://github.com/plastic-labs/honcho) @ `a4ae372932b064d8b9bdcf2d6a2c4faec4169162` (2026-05-06) | Apache-2.0 | The Honcho server itself — a FastAPI/Postgres backend, not an MCP server. Out of scope for a Node-only plugin. |
-| [`plastic-labs/honcho-node-core`](https://github.com/plastic-labs/honcho-node-core) @ `57a8915371b1db9b8c1cea4ffba372f72c96e919` (2026-01-13), npm `@honcho-ai/core` | Apache-2.0 | Auto-generated (Stainless) TypeScript SDK. Includes a `packages/mcp-server` that exposes raw REST endpoints for API exploration, not the `MemoryProvider` ABC. Requires hosted Honcho credentials. |
-| [`plastic-labs/claude-honcho`](https://github.com/plastic-labs/claude-honcho) @ `0813ebdce4f4f1387afe66c3181fdbd53edfed0a` (2026-04-09) | MIT | Bun-only Claude Code plugin. Tool surface (`search` / `chat` / `create_conclusion` / `get_config` / `set_config`) does not match the `MemoryProvider` ABC. Hard-depends on the hosted Honcho service via API key. |
-| `mcp.honcho.dev` (remote service, invoked via `npx mcp-remote`) | proprietary | Hosted SaaS endpoint. Not vendorable. Requires a Honcho API key. |
+| [`plastic-labs/honcho`](https://github.com/plastic-labs/honcho) | Apache-2.0 | The backend — what users run in Docker. We talk to it via the SDK. |
+| [`@honcho-ai/sdk`](https://www.npmjs.com/package/@honcho-ai/sdk) v2.1.1 | Apache-2.0 | **Used.** Pure-JS, accepts custom `baseURL`, exposes the workspace/peer/session/message primitives we need. |
+| [`@honcho-ai/core`](https://www.npmjs.com/package/@honcho-ai/core) | Apache-2.0 | Lower-level Stainless-generated REST client. The higher-level SDK wraps it. |
+| [`plastic-labs/claude-honcho`](https://github.com/plastic-labs/claude-honcho) | MIT | Bun-only Claude Code plugin with a different tool surface and hosted dependency. Not a fit for the bundled MemoryProvider ABC. |
+| `mcp.honcho.dev` (hosted MCP) | proprietary | Hosted SaaS endpoint — incompatible with the self-host-first design. |
 
-License compatibility note: Loam ships under MIT. The two licenses encountered
-above (MIT and Apache-2.0) are both compatible. If a future vendoring lands,
-preserve the upstream `LICENSE` file alongside the vendored sources and add a
-NOTICE if Apache-2.0.
-
-## What this stub does
-
-`index.js` registers five MCP tools, one per `MemoryProvider` ABC method:
-
-- `inject_context`
-- `prefetch`
-- `sync`
-- `extract_on_end`
-- `mirror_write`
-
-Each tool returns `{ok: true, stub: true, ...}` and performs no I/O. The tool
-modules under `src/tools/` are loaded lazily — `tools/list` returns descriptors
-only; the implementations are `require`d on first `tools/call`. Users on
-`memory.provider != 'honcho-bundled'` therefore pay only the cost of starting a
-Node process and registering five descriptor objects.
-
-All future filesystem state must live under the directory returned by
-`src/lib/paths.js#honchoDataDir()` (`HONCHO_DATA_DIR`, set by `.mcp.json` to
-`<project>/.claude/honcho`).
-
-## Follow-up: integrating the real Honcho client
-
-When an upstream Honcho MCP server lands that implements the `MemoryProvider`
-ABC — or when we decide to wrap `@honcho-ai/sdk` ourselves — replace each
-`src/tools/<name>.js` `handle()` with the real call. Track upstream progress at:
-
-- <https://github.com/plastic-labs/honcho/issues>
-- <https://docs.honcho.dev/v3/guides/integrations/mcp>
-- <https://www.npmjs.com/package/@honcho-ai/sdk>
-
-The contract that downstream code (Loam hooks, `.mcp.json`) depends on is the
-five tool names and their argument shapes documented in each
-`src/tools/<name>.js` `descriptor`. Preserve those when swapping in the real
-implementation.
+License compatibility: Loam ships under MIT; both vendored stacks (SDK and
+backend) are Apache-2.0. The Apache `LICENSE` file ships inside the vendored
+`dist/node_modules/@honcho-ai/sdk/` directory.

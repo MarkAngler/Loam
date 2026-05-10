@@ -43,6 +43,33 @@ function pidAlive(pid) {
   }
 }
 
+function detachHonchoSync(rawPayload) {
+  if (process.env.LOAM_DISABLE_SPAWN === '1') return;
+  if (process.env.LOAM_DISABLE_HONCHO === '1') return;
+  const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT
+    ? path.resolve(process.env.CLAUDE_PLUGIN_ROOT)
+    : path.resolve(__dirname, '..');
+  const script = path.join(pluginRoot, 'hooks', 'honcho-sync.js');
+  if (!fs.existsSync(script)) return;
+  try {
+    const spawn = loadCrossSpawn();
+    const child = spawn(process.execPath, [script], {
+      cwd: pluginRoot,
+      detached: true,
+      stdio: ['pipe', 'ignore', 'ignore'],
+      windowsHide: true,
+      env: process.env,
+    });
+    child.on('error', () => {});
+    if (child.stdin) {
+      try { child.stdin.write(rawPayload); child.stdin.end(); } catch {}
+    }
+    child.unref();
+  } catch (e) {
+    logLine('reviewer', `honcho-sync-spawn-failed:${e && e.message}`);
+  }
+}
+
 function tryClaimLock(lockFile) {
   if (fs.existsSync(lockFile)) {
     let prev = NaN;
@@ -82,6 +109,8 @@ function main() {
 
   const lockFile = path.join(lockDir(), `reviewer-${sid}.lock`);
   if (!tryClaimLock(lockFile)) process.exit(0);
+
+  detachHonchoSync(raw);
 
   const root = projectRoot();
   const merged = readLayered(root);

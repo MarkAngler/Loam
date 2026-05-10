@@ -1,25 +1,28 @@
 'use strict';
 
-const { stubResponse } = require('../lib/stub');
+const client = require('../lib/honcho-client');
 
 const descriptor = {
   name: 'prefetch',
   description:
     'MemoryProvider.prefetch — given the upcoming user turn, retrieve relevant ' +
-    'memories ahead of generation. Stub: returns no memories.',
+    'memories ahead of generation via semantic search.',
   inputSchema: {
     type: 'object',
     properties: {
       session_id: { type: 'string' },
-      turn: { type: 'object', additionalProperties: true },
+      query: { type: 'string' },
     },
-    required: ['turn'],
+    required: ['query'],
     additionalProperties: true,
   },
 };
 
 async function handle(_root, args) {
-  return stubResponse('prefetch', args);
+  return client.prefetch({
+    sessionId: args && args.session_id,
+    query: args && args.query,
+  });
 }
 
 module.exports = { descriptor, handle };

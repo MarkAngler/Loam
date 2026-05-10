@@ -32954,6 +32954,35 @@ var require_memory = __commonJS({
     var { memoryInput, MEMORY_LIMIT, USER_LIMIT } = require_schemas4();
     var { memoryDir } = require_paths();
     var security = require_security();
+    var honchoClientCache = null;
+    var honchoClientLoadAttempted = false;
+    function tryLoadHonchoClient() {
+      if (honchoClientLoadAttempted) return honchoClientCache;
+      honchoClientLoadAttempted = true;
+      const root = process.env.LOAM_PLUGIN_ROOT || process.env.CLAUDE_PLUGIN_ROOT;
+      if (!root) return null;
+      const candidate = path.join(path.resolve(root), "mcp-server-honcho", "src", "lib", "honcho-client.js");
+      if (!fs.existsSync(candidate)) return null;
+      try {
+        honchoClientCache = require(candidate);
+      } catch {
+        honchoClientCache = null;
+      }
+      return honchoClientCache;
+    }
+    function mirrorToHonchoFireAndForget(target, file) {
+      if (process.env.LOAM_DISABLE_HONCHO === "1") return;
+      const client = tryLoadHonchoClient();
+      if (!client || !client.isConfigured()) return;
+      let value = "";
+      try {
+        value = fs.readFileSync(file, "utf8");
+      } catch {
+      }
+      const key = target === "memory" ? "memory_md" : "user_md";
+      Promise.resolve().then(() => client.mirrorWrite({ key, value })).catch(() => {
+      });
+    }
     var descriptor = {
       name: "memory",
       description: "Manage agent-authored memory. action \u2208 {add, replace, remove}, target \u2208 {memory, user}. MEMORY.md (2200 chars) holds agent notes; USER.md (1375 chars) holds user-profile facts. add appends; replace/remove require unique substring match on old_text.",
@@ -33018,6 +33047,7 @@ var require_memory = __commonJS({
         };
       }
       writeAtomic(file, next);
+      mirrorToHonchoFireAndForget(input.target, file);
       return { ok: true, action: "add", target: input.target, chars: next.length, limit };
     }
     function handleReplace(projectRoot2, input) {
@@ -33040,6 +33070,7 @@ var require_memory = __commonJS({
         };
       }
       writeAtomic(file, next);
+      mirrorToHonchoFireAndForget(input.target, file);
       return { ok: true, action: "replace", target: input.target, chars: next.length, limit };
     }
     function handleRemove(projectRoot2, input) {
@@ -33053,6 +33084,7 @@ var require_memory = __commonJS({
       }
       const next = current.replace(input.old_text, "").replace(/\n{3,}/g, "\n\n").trim();
       writeAtomic(file, next);
+      mirrorToHonchoFireAndForget(input.target, file);
       return { ok: true, action: "remove", target: input.target, chars: next.length, limit };
     }
     function handle(projectRoot2, rawInput) {

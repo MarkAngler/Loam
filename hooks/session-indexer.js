@@ -5,10 +5,38 @@ const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
 const { projectRoot, logDir } = require('./lib/paths');
+const { loadCrossSpawn } = require('./lib/spawn');
 
 // Depends on `mcp-server/src/lib/db.js` produced by the parallel MCP server agent.
 // If that module is missing at runtime the require will fail and we exit-soft (0)
 // so the user's session never crashes; the indexer simply no-ops until the dep lands.
+
+function detachHonchoExtract(rawPayload) {
+  if (process.env.LOAM_DISABLE_SPAWN === '1') return;
+  if (process.env.LOAM_DISABLE_HONCHO === '1') return;
+  const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT
+    ? path.resolve(process.env.CLAUDE_PLUGIN_ROOT)
+    : path.resolve(__dirname, '..');
+  const script = path.join(pluginRoot, 'hooks', 'honcho-extract.js');
+  if (!fs.existsSync(script)) return;
+  try {
+    const spawn = loadCrossSpawn();
+    const child = spawn(process.execPath, [script], {
+      cwd: pluginRoot,
+      detached: true,
+      stdio: ['pipe', 'ignore', 'ignore'],
+      windowsHide: true,
+      env: process.env,
+    });
+    child.on('error', () => {});
+    if (child.stdin) {
+      try { child.stdin.write(rawPayload); child.stdin.end(); } catch {}
+    }
+    child.unref();
+  } catch (e) {
+    logLine(`honcho-extract-spawn-failed:${e && e.message}`);
+  }
+}
 
 function tryLoadDb() {
   const root = process.env.CLAUDE_PLUGIN_ROOT
@@ -152,6 +180,8 @@ async function main() {
   const transcriptPath = typeof payload.transcript_path === 'string' ? payload.transcript_path : null;
   if (!sid || !transcriptPath) { logLine('missing-fields'); process.exit(0); }
   if (!fs.existsSync(transcriptPath)) { logLine(`transcript-missing:${transcriptPath}`); process.exit(0); }
+
+  detachHonchoExtract(raw);
 
   const db = tryLoadDb();
   if (!db) { logLine('db-module-not-yet-available'); process.exit(0); }

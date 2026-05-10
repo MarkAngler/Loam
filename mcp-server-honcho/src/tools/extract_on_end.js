@@ -1,17 +1,17 @@
 'use strict';
 
-const { stubResponse } = require('../lib/stub');
+const client = require('../lib/honcho-client');
 
 const descriptor = {
   name: 'extract_on_end',
   description:
-    'MemoryProvider.extract_on_end — invoked from the SessionEnd hook to ' +
-    'extract durable user-model facts from the full transcript. Stub: no-op.',
+    'MemoryProvider.extract_on_end — invoked from the SessionEnd hook to schedule ' +
+    'a Honcho dream task that consolidates observations into the peer representation.',
   inputSchema: {
     type: 'object',
     properties: {
       session_id: { type: 'string' },
-      transcript_path: { type: 'string' },
+      peer_id: { type: 'string' },
     },
     required: ['session_id'],
     additionalProperties: true,
@@ -19,7 +19,10 @@ const descriptor = {
 };
 
 async function handle(_root, args) {
-  return stubResponse('extract_on_end', args);
+  return client.extractOnEnd({
+    sessionId: args && args.session_id,
+    peerId: args && args.peer_id,
+  });
 }
 
 module.exports = { descriptor, handle };

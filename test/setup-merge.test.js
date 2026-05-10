@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { run, LOAM_BLOCK } = require('../lib/setup-merge');
+const { run, LOAM_BLOCK, honchoBlock, HONCHO_DEFAULTS } = require('../lib/setup-merge');
 
 function freshTmpHome() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'loam-setup-'));
@@ -84,4 +84,39 @@ test('first run on missing settings.json creates file without backup', () => {
   assert.equal(result.backup, null, 'no backup when no preexisting file');
   assert.equal(fs.existsSync(settingsFile), true);
   assert.deepEqual(listBackups(home), []);
+});
+
+test('default LOAM_BLOCK ships memory.provider="none" — Honcho is opt-in', () => {
+  assert.equal(LOAM_BLOCK.memory.provider, 'none');
+});
+
+test('honchoBlock returns honcho-bundled provider plus honcho config with defaults', () => {
+  const block = honchoBlock();
+  assert.equal(block.memory.provider, 'honcho-bundled');
+  assert.deepEqual(block.honcho, HONCHO_DEFAULTS);
+});
+
+test('honchoBlock(overrides) merges into defaults', () => {
+  const block = honchoBlock({ base_url: 'http://my-host:9000', api_key: 'secret' });
+  assert.equal(block.honcho.base_url, 'http://my-host:9000');
+  assert.equal(block.honcho.api_key, 'secret');
+  assert.equal(block.honcho.workspace_id, 'loam');
+});
+
+test('running with honchoBlock merges honcho keys without clobbering existing siblings', () => {
+  const home = freshTmpHome();
+  const settingsFile = path.join(home, '.claude', 'settings.json');
+  run({ home, log: () => {} });
+  const beforeHoncho = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  assert.equal(beforeHoncho.memory.provider, 'none');
+
+  const result = run({ home, log: () => {}, block: honchoBlock({ base_url: 'http://test:8000' }) });
+  assert.equal(result.changed, true);
+
+  const afterHoncho = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  assert.equal(afterHoncho.memory.provider, 'honcho-bundled', 'provider flipped');
+  assert.equal(afterHoncho.honcho.base_url, 'http://test:8000');
+  assert.equal(afterHoncho.honcho.workspace_id, 'loam');
+  assert.deepEqual(afterHoncho.auxiliary, LOAM_BLOCK.auxiliary, 'auxiliary preserved');
+  assert.deepEqual(afterHoncho.curator, LOAM_BLOCK.curator, 'curator preserved');
 });

@@ -14,10 +14,16 @@ const ENTRYPOINTS = [
   { in: 'hooks/memory-inject.js', out: 'dist/hooks/memory-inject.js' },
   { in: 'hooks/curator-scheduler.js', out: 'dist/hooks/curator-scheduler.js' },
   { in: 'hooks/session-indexer.js', out: 'dist/hooks/session-indexer.js' },
+  { in: 'hooks/honcho-prefetch.js', out: 'dist/hooks/honcho-prefetch.js' },
+  { in: 'hooks/honcho-sync.js', out: 'dist/hooks/honcho-sync.js' },
+  { in: 'hooks/honcho-extract.js', out: 'dist/hooks/honcho-extract.js' },
   { in: 'mcp-server/index.js', out: 'dist/mcp-server/index.js' },
   { in: 'mcp-server/src/lib/db.js', out: 'dist/mcp-server/src/lib/db.js' },
   { in: 'mcp-server-honcho/index.js', out: 'dist/mcp-server-honcho/index.js' },
+  { in: 'mcp-server-honcho/src/lib/honcho-client.js', out: 'dist/mcp-server-honcho/src/lib/honcho-client.js' },
 ];
+
+const EXTERNALS = ['better-sqlite3', '@honcho-ai/sdk'];
 
 const STATIC_COPIES = [
   { src: '.claude-plugin', dest: 'dist/.claude-plugin' },
@@ -46,7 +52,7 @@ async function bundleEntrypoints() {
       bundle: true,
       format: 'cjs',
       target: 'node18',
-      external: ['better-sqlite3'],
+      external: EXTERNALS,
       sourcemap: true,
       minify: MINIFY,
       logLevel: 'warning',
@@ -84,6 +90,18 @@ async function vendorBetterSqlite3() {
     }
   }
   return { vendored: true };
+}
+
+async function vendorHonchoSdk() {
+  const src = path.join(ROOT, 'node_modules', '@honcho-ai');
+  if (!existsSync(src)) {
+    process.stderr.write('build: @honcho-ai not installed in root node_modules; skipping vendor copy\n');
+    return false;
+  }
+  const dest = path.join(DIST, 'node_modules', '@honcho-ai');
+  await mkdir(path.dirname(dest), { recursive: true });
+  await cp(src, dest, { recursive: true, dereference: true });
+  return true;
 }
 
 async function vendorMcpServerSdk() {
@@ -160,6 +178,7 @@ async function main() {
   process.stdout.write('build: vendoring runtime dependencies\n');
   const { vendored } = await vendorBetterSqlite3();
   await vendorMcpServerSdk();
+  await vendorHonchoSdk();
 
   await emitDistPackageJson();
 
