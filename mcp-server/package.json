@@ -1,0 +1,18 @@
+{
+  "name": "@loam/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Loam's bundled MCP server — exposes skill_manage, memory, and session_search tools.",
+  "type": "commonjs",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "better-sqlite3": "^12.9.0",
+    "cross-spawn": "^7.0.6",
+    "proper-lockfile": "^4.1.2",
+    "zod": "^3.23.0"
+  }
+}

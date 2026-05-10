@@ -1,0 +1,24 @@
+{
+  "name": "loam",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A learning loop for Claude Code — autonomous skills, persistent memory, cross-session search, bundled Honcho user modeling.",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "workspaces": [
+    "mcp-server",
+    "mcp-server-honcho"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "test": "node --test test/*.test.js",
+    "test:latency": "node test/latency.js --iterations=100",
+    "lint": "eslint hooks mcp-server/src",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

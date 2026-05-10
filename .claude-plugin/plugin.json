@@ -1,0 +1,20 @@
+{
+  "name": "loam",
+  "version": "0.1.0",
+  "description": "A learning loop for Claude Code — autonomous skills, persistent memory, cross-session search, and bundled Honcho user modeling.",
+  "author": {
+    "name": "Mark Angler",
+    "email": "Mark.angler@outlook.com"
+  },
+  "homepage": "https://github.com/markangler/Loam",
+  "repository": "https://github.com/markangler/Loam",
+  "license": "MIT",
+  "keywords": [
+    "learning-loop",
+    "memory",
+    "skills",
+    "honcho",
+    "hermes",
+    "claude-code"
+  ]
+}

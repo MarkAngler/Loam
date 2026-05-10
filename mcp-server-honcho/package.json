@@ -1,0 +1,14 @@
+{
+  "name": "@loam/mcp-server-honcho",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vendored Honcho MCP server for Loam — cross-session user modeling. See VENDORED.md for upstream provenance.",
+  "type": "commonjs",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  }
+}

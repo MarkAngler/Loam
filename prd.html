@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRD-001 · Learning Loop for Claude Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EFE9DD;
+    --bg-alt: #E5DECC;
+    --ink: #181510;
+    --ink-soft: #4A4339;
+    --ink-faint: #8A8275;
+    --rule: #C9BFA8;
+    --rule-soft: #D9D1BD;
+    --accent: #7E2424;
+    --accent-soft: #B85A4C;
+    --code-bg: #E5DECC;
+    --code-ink: #2A201A;
+    --highlight: #F2DDB0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 17px; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Newsreader', Georgia, serif;
+    font-weight: 400;
+    line-height: 1.55;
+    font-feature-settings: "kern" 1, "liga" 1, "onum" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 80px 56px 120px;
+    position: relative;
+  }
+
+  /* ============ HEADER ============ */
+  .doc-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 12px;
+    margin-bottom: 56px;
+  }
+
+  .doc-header .right { text-align: right; }
+  .doc-header .right span { display: inline-block; }
+  .doc-header .right .status {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ============ TITLE BLOCK ============ */
+  .title-block {
+    margin-bottom: 64px;
+  }
+
+  .doc-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+  }
+
+  h1.title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: 64px;
+    line-height: 1.02;
+    letter-spacing: -0.018em;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+
+  h1.title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-family: 'Newsreader', serif;
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.4;
+    color: var(--ink-soft);
+    max-width: 580px;
+  }
+
+  /* ============ METADATA TABLE ============ */
+  .metadata {
+    margin-top: 40px;
+    margin-bottom: 56px;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .metadata dl {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    row-gap: 4px;
+    column-gap: 24px;
+  }
+
+  .metadata dt {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+  }
+
+  .metadata dd { color: var(--ink); }
+
+  /* ============ ABSTRACT ============ */
+  .abstract {
+    margin-bottom: 64px;
+    padding: 28px 32px;
+    background: var(--bg-alt);
+    border-left: 3px solid var(--accent);
+  }
+
+  .abstract-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+
+  .abstract p {
+    font-family: 'Newsreader', serif;
+    font-size: 17px;
+    line-height: 1.62;
+    color: var(--ink);
+  }
+
+  .abstract p + p { margin-top: 12px; }
+
+  /* ============ TABLE OF CONTENTS ============ */
+  nav.toc {
+    margin-bottom: 80px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .toc-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--ink-faint);
+    margin-bottom: 18px;
+  }
+
+  .toc ol {
+    list-style: none;
+    counter-reset: toc;
+  }
+
+  .toc li {
+    counter-increment: toc;
+    display: flex;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px dotted var(--rule-soft);
+  }
+
+  .toc li:last-child { border-bottom: none; }
+
+  .toc li::before {
+    content: counter(toc, decimal-leading-zero);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-right: 16px;
+    min-width: 28px;
+  }
+
+  .toc a {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 16px;
+    flex: 1;
+  }
+
+  .toc a:hover { color: var(--accent); }
+
+  .toc .page-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-left: 16px;
+  }
+
+  /* ============ SECTION HEADERS ============ */
+  h2.section {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: 36px;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+    margin-top: 88px;
+    margin-bottom: 8px;
+    color: var(--ink);
+    position: relative;
+  }
+
+  h2.section .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  h2.section + .lede {
+    font-style: italic;
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    margin-bottom: 32px;
+    max-width: 600px;
+  }
+
+  h3 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.25;
+    margin-top: 44px;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+
+  h3 .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-right: 10px;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+
+  h4 {
+    font-family: 'Newsreader', serif;
+    font-weight: 700;
+    font-size: 17px;
+    margin-top: 28px;
+    margin-bottom: 8px;
+    color: var(--ink);
+    font-feature-settings: "kern" 1, "smcp" 1;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* ============ BODY TEXT ============ */
+  p {
+    margin-bottom: 16px;
+    max-width: 660px;
+  }
+
+  p.intro::first-letter {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 56px;
+    float: left;
+    line-height: 0.85;
+    margin: 6px 8px 0 0;
+    color: var(--accent);
+  }
+
+  strong { font-weight: 700; color: var(--ink); }
+  em { font-style: italic; }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.86em;
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 2px;
+    color: var(--code-ink);
+  }
+
+  /* ============ LISTS ============ */
+  ul, ol {
+    margin-left: 24px;
+    margin-bottom: 20px;
+    max-width: 640px;
+  }
+
+  ul li, ol li {
+    margin-bottom: 8px;
+    line-height: 1.55;
+  }
+
+  ul li::marker { color: var(--accent); }
+
+  /* ============ CODE BLOCKS ============ */
+  pre {
+    background: var(--code-bg);
+    border-left: 2px solid var(--accent);
+    padding: 18px 24px;
+    margin: 20px 0;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--code-ink);
+  }
+
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  /* ============ TABLES ============ */
+  table {
+    width: 100%;
+    margin: 24px 0;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+
+  thead th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    text-align: left;
+    padding: 10px 12px 10px 0;
+    border-bottom: 2px solid var(--ink);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  tbody td {
+    padding: 11px 12px 11px 0;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  tbody td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--accent);
+    white-space: nowrap;
+    padding-right: 24px;
+  }
+
+  table.mapping td:first-child { color: var(--ink-soft); }
+  table.mapping td:nth-child(2) {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--accent);
+  }
+
+  /* ============ CALLOUTS ============ */
+  .callout {
+    margin: 28px 0;
+    padding: 18px 24px;
+    background: var(--bg-alt);
+    border-left: 2px solid var(--ink-soft);
+  }
+
+  .callout.warn { border-left-color: var(--accent); }
+
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--ink-faint);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .callout.warn .callout-label { color: var(--accent); }
+
+  .callout p { margin: 0; max-width: none; font-size: 15.5px; }
+
+  /* ============ DIAGRAM ============ */
+  .diagram {
+    background: var(--code-bg);
+    padding: 24px;
+    margin: 28px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--code-ink);
+    white-space: pre;
+    overflow-x: auto;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* ============ DIVIDER ============ */
+  .ornament {
+    text-align: center;
+    margin: 80px 0 60px;
+    font-family: 'Instrument Serif', serif;
+    font-size: 24px;
+    color: var(--ink-faint);
+    letter-spacing: 1.5em;
+    padding-left: 1.5em;
+  }
+
+  /* ============ APPENDIX ============ */
+  .appendix {
+    margin-top: 100px;
+    padding-top: 32px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .appendix .doc-id { color: var(--ink-soft); }
+
+  /* ============ FOOTER ============ */
+  footer {
+    margin-top: 100px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 720px) {
+    .page { padding: 40px 24px 80px; }
+    h1.title { font-size: 42px; }
+    .subtitle { font-size: 18px; }
+    h2.section { font-size: 28px; }
+    .doc-header { font-size: 10px; }
+    .metadata dl { grid-template-columns: 100px 1fr; }
+    .diagram { font-size: 10px; }
+  }
+
+  /* ============ PRINT ============ */
+  @media print {
+    body { background: white; }
+    .page { padding: 0; max-width: 100%; }
+    pre, .callout, .abstract, .diagram { break-inside: avoid; }
+    h2.section { break-before: page; }
+    h2.section:first-of-type { break-before: avoid; }
+  }
+
+  /* Inline marks */
+  mark {
+    background: var(--highlight);
+    padding: 0 3px;
+    color: var(--ink);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ===== HEADER STRIP ===== -->
+<div class="doc-header">
+  <div class="left">Anthropic · Claude Code · Internal</div>
+  <div class="right">
+    <span class="status">Status: Draft v0.3</span>
+  </div>
+</div>
+
+<!-- ===== TITLE BLOCK ===== -->
+<div class="title-block">
+  <div class="doc-id">PRD-001 · Capability Spec</div>
+  <h1 class="title">A learning loop for <em>Claude Code</em>.</h1>
+  <p class="subtitle">A faithful port of Hermes Agent's five self-improvement mechanisms — skills from experience, in-session improvement, persistence nudges, session search, and cross-session user modeling — implemented over Claude Code's existing primitives.</p>
+
+  <div class="metadata">
+    <dl>
+      <dt>Document</dt><dd>PRD-001</dd>
+      <dt>Author</dt><dd>[Author], Claude Code team</dd>
+      <dt>Reviewers</dt><dd>Eng Lead, PM, Skills team, Memory team</dd>
+      <dt>Status</dt><dd>Draft v0.3 — open for review</dd>
+      <dt>Reference</dt><dd>github.com/NousResearch/hermes-agent</dd>
+      <dt>Target</dt><dd>Claude Code v[next major]</dd>
+    </dl>
+  </div>
+</div>
+
+<!-- ===== ABSTRACT ===== -->
+<div class="abstract">
+  <div class="abstract-label">Abstract · v0.3 revisions</div>
+  <p><strong>Changed in v0.3:</strong> Three commitments. <em>(1) Distribution:</em> the bundle ships as a Claude Code Plugin (manifest at <code>.claude-plugin/plugin.json</code>, components at root) — installable via <code>/plugin install</code>, distributable through the marketplace, GitHub, or local paths. <em>(2) Hook runtime:</em> Node.js, not bash. Claude Code is distributed as an npm package, so Node is the only runtime guaranteed to be present on every host where Claude Code itself runs. <em>(3) User surface:</em> slash commands, not top-level CLI subcommands. Plugins extend <code>/name</code> shortcuts; they do not extend the <code>claude</code> binary. The curator surface drops from nine subcommands to a floor of <code>/curator-status</code> + <code>/curator-rollback</code>; memory and sessions follow the same shape. v0.2 changes (Stop hook, headless subprocess, transcript-on-disk) remain in force.</p>
+  <p>Hermes Agent ships five interlocking mechanisms that let an agent learn from use: it creates skills after non-trivial workflows, patches them when they fail, runs a background reviewer after every turn to decide what to persist, indexes every session in SQLite + FTS5 for cross-session retrieval, and builds a dialectic user model via pluggable memory backends. The mechanisms share one architectural primitive — a forked sub-agent that runs in its own prompt cache against a cheaper auxiliary model, scoped to a narrow toolset.</p>
+  <p>Claude Code already has the substrate (skills, hooks, sub-agents via Task, session storage, MCP) but ships none of these capabilities as a closed loop. This PRD specifies what to build, in what order, and with what surface area, to give Claude Code feature parity with Hermes' learning loop without diluting its current ergonomics.</p>
+</div>
+
+<!-- ===== TOC ===== -->
+<nav class="toc">
+  <div class="toc-label">Contents</div>
+  <ol>
+    <li><a href="#background">Background &amp; motivation</a></li>
+    <li><a href="#goals">Goals &amp; non-goals</a></li>
+    <li><a href="#capabilities">The five capabilities</a></li>
+    <li><a href="#architecture">Architecture: the forked-reviewer pattern</a></li>
+    <li><a href="#requirements">Detailed requirements</a></li>
+    <li><a href="#phases">Implementation phases</a></li>
+    <li><a href="#risks">Risks &amp; mitigations</a></li>
+    <li><a href="#open">Open questions</a></li>
+    <li><a href="#appendix">Appendix · Hermes → Claude Code mapping</a></li>
+  </ol>
+</nav>
+
+<!-- ===== SECTION 1 ===== -->
+<h2 class="section" id="background"><span class="num">§ 01</span>Background &amp; motivation</h2>
+<p class="lede">Coding agents that don't remember are starting over every morning.</p>
+
+<p class="intro">Users running long-lived coding work — multi-week refactors, infrastructure migrations, hobby projects revisited monthly — repeatedly explain the same codebase, conventions, and pitfalls to the same agent. Hermes Agent's central bet is that an agent should turn solved problems into reusable artifacts and prune them on a schedule, the same way an engineer maintains personal notes and runbooks. The README claim — that it is the only agent with a built-in learning loop — is approximately true today, and that is the gap this PRD closes for Claude Code.</p>
+
+<h3><span class="label">1.1</span>What Hermes does, in one paragraph</h3>
+<p>After a complex turn ends, Hermes spawns a background fork of its agent class with a restricted toolset (memory + skills only) and an auxiliary model. The fork inspects the turn, decides whether to write a new skill, patch an existing one, or update <code>MEMORY.md</code> / <code>USER.md</code>, and exits. Separately, every 7 days of inactivity (gated on 2 hours idle) a coarser <em>curator</em> pass reviews the whole agent-authored skill library, transitions stale skills, and proposes consolidations. Sessions stream into a SQLite database with FTS5; a <code>session_search</code> tool retrieves and summarizes relevant past conversations. An external memory provider plugin (Honcho is the canonical one) maintains a cross-session, multi-pass user representation alongside the bounded built-in memory.</p>
+
+<h3><span class="label">1.2</span>What Claude Code already has</h3>
+<ul>
+  <li><strong>Skills system:</strong> SKILL.md files in skill directories, progressive disclosure, skill-creator skill for authoring.</li>
+  <li><strong>Hooks:</strong> pre/post tool, session start, session end, user prompt submit, etc.</li>
+  <li><strong>Sub-agents:</strong> the Task tool spawns an isolated Claude with its own context.</li>
+  <li><strong>Memory primitives:</strong> CLAUDE.md, settings.json, project- and user-level config.</li>
+  <li><strong>Session storage:</strong> JSONL files under <code>~/.claude/projects/&lt;dir&gt;/&lt;uuid&gt;.jsonl</code>.</li>
+  <li><strong>MCP integration:</strong> first-class MCP server support for extending tools.</li>
+</ul>
+
+<h3><span class="label">1.3</span>The gap</h3>
+<p>None of the above currently runs as a <em>closed loop</em>. Skills are authored on demand, not extracted from experience. Memory is a flat file the user edits or Claude updates ad hoc. There is no cross-session search tool, no persistent user model, no scheduled curator, and no after-turn reviewer. The substrate is sufficient; the orchestration is missing.</p>
+
+<!-- ===== SECTION 2 ===== -->
+<h2 class="section" id="goals"><span class="num">§ 02</span>Goals &amp; non-goals</h2>
+<p class="lede">Faithful port. Not a reimagining.</p>
+
+<h4>Goals</h4>
+<ul>
+  <li><strong>G1 · Behavioral parity.</strong> A user moving from Hermes to Claude Code should find the same five capabilities, with comparable triggers, telemetry, and reversibility guarantees.</li>
+  <li><strong>G2 · Substrate reuse.</strong> Build on existing Claude Code primitives (skills, hooks, sub-agents, MCP) wherever a Hermes mechanism has a clean equivalent. Add new primitives only when the existing ones cannot stretch.</li>
+  <li><strong>G3 · Reversibility.</strong> Every learning-loop mutation is observable as a file the user can open, diff, or roll back. No opaque vector stores in the critical path.</li>
+  <li><strong>G4 · Bounded cost.</strong> Each background pass runs against an auxiliary model slot the user can route to a cheaper model, and the per-turn reviewer must not measurably impact perceived latency.</li>
+  <li><strong>G5 · Pluggable user modeling.</strong> Ship a memory-provider plugin interface with at least one reference implementation; treat Honcho as a tier-1 partner.</li>
+</ul>
+
+<h4>Non-goals</h4>
+<ul>
+  <li>Reimplementing Hermes' messaging gateway (Telegram, Discord, etc.). Out of scope; Claude Code is a CLI.</li>
+  <li>RL training, trajectory generation, or any data-collection-for-training infrastructure.</li>
+  <li>Replacing or deprecating CLAUDE.md. The new memory store is additive.</li>
+  <li>Building a custom user-model algorithm in-house. Defer to Honcho or equivalent.</li>
+</ul>
+
+<!-- ===== SECTION 3 ===== -->
+<h2 class="section" id="capabilities"><span class="num">§ 03</span>The five capabilities</h2>
+<p class="lede">One section per Hermes mechanism, with the Claude Code mapping made explicit.</p>
+
+<h3><span class="label">3.1</span>Autonomous skill creation</h3>
+<p><strong>What Hermes does.</strong> A <code>skill_manage</code> tool with actions <code>create / patch / edit / delete / write_file / remove_file</code>. The agent invokes <code>create</code> after complex tasks (5+ tool calls), error recoveries, user corrections, or non-trivial workflows. New skills land in <code>~/.hermes/skills/&lt;category&gt;/&lt;name&gt;/SKILL.md</code> and become available as slash commands.</p>
+<p><strong>Claude Code port.</strong> Add a first-class <code>skill_manage</code> tool with the same six actions. Skills are written to a designated agent-author directory — proposed: <code>~/.claude/skills/agent-authored/&lt;name&gt;/</code> — kept separate from user-authored skills (<code>~/.claude/skills/</code>) and bundled skills (<code>/mnt/skills/public/</code> or equivalent install path) so provenance is unambiguous. Trigger heuristics live in the system prompt, not in code: the per-turn reviewer (§3.3) decides creation, not the live agent in mid-turn.</p>
+
+<pre><code>// proposed tool schema
+{
+  "name": "skill_manage",
+  "actions": ["create", "patch", "edit", "delete",
+              "write_file", "remove_file"],
+  "args": {
+    "create": ["name", "content", "category?"],
+    "patch":  ["name", "old_string", "new_string"],
+    "edit":   ["name", "content"],
+    "delete": ["name"],
+    "write_file":  ["name", "file_path", "file_content"],
+    "remove_file": ["name", "file_path"]
+  }
+}</code></pre>
+
+<h3><span class="label">3.2</span>In-session skill improvement</h3>
+<p><strong>What Hermes does.</strong> Same <code>skill_manage</code> tool, but the agent calls <code>patch</code> mid-turn when a loaded skill is wrong or incomplete. Every patch increments <code>patch_count</code> in <code>~/.hermes/skills/.usage.json</code>, the telemetry sidecar.</p>
+<p><strong>Claude Code port.</strong> Reuse the tool from §3.1. Add a sidecar at <code>~/.claude/skills/.usage.json</code> recording <code>view_count</code>, <code>use_count</code>, <code>patch_count</code>, <code>created_at</code>, <code>last_used_at</code>, <code>state</code> (<code>active / stale / archived</code>), <code>pinned</code>. Telemetry writes are gated to agent-authored skills only — user-authored and bundled skills are excluded by provenance check.</p>
+
+<div class="callout">
+  <div class="callout-label">Design note</div>
+  <p>Hermes prefers <code>patch</code> over <code>edit</code> because it is token-efficient (only the diff appears in the tool call). Mirror this preference in the tool description and prompt, and consider warning when <code>edit</code> is invoked on a skill larger than ~4K tokens.</p>
+</div>
+
+<h3><span class="label">3.3</span>Periodic persistence nudges</h3>
+<p><strong>What Hermes does.</strong> Two cadences sharing one pattern. (a) <em>Per-turn reviewer:</em> after each turn, a forked sub-agent with toolset restricted to <code>memory + skill_manage</code> reads the turn and decides what to persist. (b) <em>Curator:</em> every 7 days (gated on 2 hours idle), a separate background fork sweeps the whole agent-authored library — auto-transitions stale → archived deterministically, then runs an LLM review pass capped at 8 iterations to consolidate, patch drift, or archive.</p>
+<p><strong>Claude Code port.</strong> Implement both as built-in hooks plus a scheduled task.</p>
+
+<h4>3.3.a · Per-turn reviewer</h4>
+<ul>
+  <li><strong>Implementation:</strong> the existing <code>Stop</code> hook executes a Node.js script that backgrounds a headless <code>claude -p</code> subprocess. Full mechanism in §4.1.</li>
+  <li><strong>Subprocess config:</strong> own context, own prompt cache, restricted via <code>--allowedTools</code> to <code>memory</code>, <code>skill_manage</code>, and <code>Read</code>. Routes to the <code>auxiliary.reviewer</code> model setting (e.g. Haiku) via <code>--model</code>.</li>
+  <li><strong>Prompt:</strong> rubric-based, not free-form (per Hermes v0.12.0 release notes — class-first prompts produced more reliable behavior than free-form). Active-update biased: prefers patching the skill the parent just loaded over creating a new one.</li>
+  <li><strong>Latency budget:</strong> spawned with <code>detached: true</code> and <code>child.unref()</code> so it does not block the user's next prompt. Lockfile (PID-based) prevents pile-up if a previous reviewer is still running. Hard wall-time cap of 60s enforced by parent watchdog.</li>
+</ul>
+
+<h4>3.3.b · Curator</h4>
+<ul>
+  <li><strong>Trigger:</strong> on Claude Code session start, check <code>last_run_at</code> in <code>~/.claude/skills/.curator-state.json</code>. Run when both <code>interval_hours</code> (default 168) and <code>min_idle_hours</code> (default 2) have elapsed.</li>
+  <li><strong>Phase 1 — deterministic transitions:</strong> active → stale at 30 days unused; stale → archived at 90 days; archived skills move to <code>~/.claude/skills/.archive/</code>.</li>
+  <li><strong>Phase 2 — LLM review:</strong> single sub-agent pass, max 8 iterations, scoped to <code>skill_view + skill_manage + bash(read-only)</code>. Writes a tar.gz snapshot of <code>~/.claude/skills/agent-authored/</code> to <code>.curator-backups/&lt;utc-iso&gt;/</code> before any mutation; keeps last 5.</li>
+  <li><strong>Slash-command surface:</strong> <code>/curator-status</code> (inspector — shows last run, scheduled next run, skill state counts, pinned list, available backups) and <code>/curator-rollback</code> (revert to most recent backup). These two are the floor; advanced operations (<code>pin</code>, <code>unpin</code>, <code>pause</code>, <code>resume</code>, <code>run --dry-run</code>) can be added incrementally if telemetry shows demand. Plugins extend slash commands, not the top-level <code>claude</code> binary, so subcommand syntax is not on offer.</li>
+  <li><strong>Per-run reports:</strong> <code>~/.claude/logs/curator/&lt;ts&gt;/{REPORT.md, run.json}</code>.</li>
+  <li><strong>Pinning:</strong> <code>"pinned": true</code> in <code>.usage.json</code> protects from both auto-transition and <code>skill_manage(action=delete)</code> on that skill.</li>
+</ul>
+
+<div class="callout warn">
+  <div class="callout-label">First-run defer</div>
+  <p>Mirror Hermes' behavior: on a fresh install, the curator's first observation seeds <code>last_run_at</code> to "now" and defers the first real pass by one full <code>interval_hours</code>. This gives users a week to pin or opt out before any mutation. <code>/curator-status</code> exposes the deferred-run countdown so the deferral is observable, not silent.</p>
+</div>
+
+<h3><span class="label">3.4</span>Cross-session conversation search</h3>
+<p><strong>What Hermes does.</strong> Every session is persisted to SQLite (<code>~/.hermes/state.db</code>) with FTS5 indexing on message text and (recently) tool names + tool calls. A <code>session_search</code> tool issues an FTS5 query, returns candidates, and sends them through an auxiliary LLM (default Gemini Flash) for compact summarization before injection.</p>
+<p><strong>Claude Code port.</strong> Build a session indexer plus a search tool.</p>
+<ul>
+  <li><strong>Indexer:</strong> background process or session-end hook that reads <code>~/.claude/projects/&lt;dir&gt;/&lt;uuid&gt;.jsonl</code> files into a SQLite database at <code>~/.claude/state.db</code>. FTS5 virtual tables on <code>message_text</code>, <code>tool_name</code>, <code>tool_input_json</code>. Migrate-on-version-bump.</li>
+  <li><strong>Schema:</strong> <code>sessions(id, project_path, started_at, ended_at, parent_session_id)</code>; <code>messages(session_id, idx, role, content, tool_name, tool_input_json, tool_output_json, ts)</code>.</li>
+  <li><strong>Tool:</strong> <code>session_search(query, project_scope?, days_back?, max_results?)</code>. Returns FTS5-ranked snippets, then summarized via <code>auxiliary.session_search</code>.</li>
+  <li><strong>Lineage:</strong> when a session is compressed (currently not a Claude Code primitive — see §7) the child session records a <code>parent_session_id</code> so search can walk back through compression boundaries.</li>
+  <li><strong>Slash command:</strong> <code>/sessions-search &lt;query&gt;</code> for ad-hoc lookups outside the <code>session_search</code> tool path. Sufficient as a floor; <code>list</code> and <code>show</code> subcommands deferred unless telemetry shows demand.</li>
+</ul>
+
+<h3><span class="label">3.5</span>Cross-session user modeling</h3>
+<p><strong>What Hermes does.</strong> Two layers. (a) <em>Built-in:</em> bounded <code>MEMORY.md</code> (2,200 chars / agent's notes) and <code>USER.md</code> (1,375 chars / user profile), edited via a <code>memory</code> tool with <code>add / replace / remove</code> actions and substring matching. Frozen into the system prompt at session start to preserve prefix caching. (b) <em>External provider:</em> a single-select plugin (Honcho, Mem0, etc.) that injects context, prefetches memories, syncs turns, extracts on session-end, and mirrors built-in writes.</p>
+<p><strong>Claude Code port.</strong></p>
+
+<h4>3.5.a · Built-in memory</h4>
+<ul>
+  <li><strong>Files:</strong> <code>~/.claude/memory/MEMORY.md</code> and <code>~/.claude/memory/USER.md</code>. Same character limits (2,200 / 1,375). Project-scoped variants under <code>&lt;project&gt;/.claude/memory/</code> if useful.</li>
+  <li><strong>Tool:</strong> <code>memory(action, target, ...)</code> with <code>action ∈ {add, replace, remove}</code>, <code>target ∈ {memory, user}</code>. <code>replace/remove</code> match on unique substring via <code>old_text</code>; error if non-unique.</li>
+  <li><strong>System prompt injection:</strong> rendered as a frozen block at session start. Mid-session writes go to disk immediately but only appear in the system prompt next session — explicit trade for prefix-cache stability.</li>
+  <li><strong>Capacity errors:</strong> add returns structured error with current entries when adding would exceed limit; the reviewer sub-agent must consolidate before retrying.</li>
+  <li><strong>Security:</strong> scan entries for prompt-injection patterns and invisible Unicode before persisting (Hermes ships this; reuse the same denylist).</li>
+  <li><strong>Relationship to CLAUDE.md:</strong> CLAUDE.md remains the human-authored project context. MEMORY.md/USER.md is agent-authored. Both render into the system prompt; both are versionable.</li>
+</ul>
+
+<h4>3.5.b · Memory provider plugins</h4>
+<ul>
+  <li><strong>Interface:</strong> a <code>MemoryProvider</code> ABC with hooks for <code>inject_context()</code>, <code>prefetch(turn)</code>, <code>sync(turn)</code>, <code>extract_on_end(session)</code>, <code>mirror_write(entry)</code>.</li>
+  <li><strong>Distribution:</strong> ship as MCP servers (preferred — matches existing extensibility surface) or as Python entry-point plugins. Single-select via <code>memory.provider</code> in settings.</li>
+  <li><strong>Reference implementation:</strong> Honcho. Two-layer context injection (base = session summary + representation + peer card; dialectic supplement = LLM multi-pass reasoning). Three orthogonal cost knobs: <code>contextCadence</code>, <code>dialecticCadence</code>, <code>dialecticDepth</code> (1–3 passes).</li>
+  <li><strong>Profile mapping:</strong> if Claude Code grows a profile concept, mirror Hermes' workspace/user-peer/AI-peer mapping — one user peer shared across profiles, one AI peer per profile, all sharing a workspace.</li>
+</ul>
+
+<!-- ===== SECTION 4 ===== -->
+<h2 class="section" id="architecture"><span class="num">§ 04</span>Architecture: the forked-reviewer pattern</h2>
+<p class="lede">One pattern, four uses.</p>
+
+<p>Every learning-loop subsystem that needs to <em>think about saving or improving</em> spawns a fresh agent process in its own prompt cache, scoped to a narrow toolset, routed to an auxiliary model slot. This is non-negotiable: it is what keeps the live conversation's prefix cache intact and lets the user pay for review with cheap tokens.</p>
+
+<p>The mechanism is the existing <code>Stop</code> hook. When the assistant finishes a turn, Claude Code fires the <code>Stop</code> hook with the session's <code>transcript_path</code> on stdin. The hook script backgrounds a headless <code>claude -p</code> subprocess with <code>--allowedTools</code> restricting it to memory and skill operations and <code>--model</code> pointing at the auxiliary slot. The subprocess reads the just-completed transcript from disk, decides what to persist, writes via its restricted tools, and exits. Critically: this is a <em>separate OS process</em>, not an in-process Task tool sub-agent. Claude Code's process model exits when the user exits, so "background" must mean a new process — there is no long-running daemon to fork inside.</p>
+
+<div class="diagram">
+                ┌──────────────────────────────────────┐
+                │        Live Claude Code session       │
+                │                                       │
+                │  user → assistant → tool → assistant  │
+                │                          ↓            │
+                │                   turn complete       │
+                │                          ↓            │
+                │                   Stop hook fires     │
+                └──────────────┬────────────────────────┘
+                               │
+                               │  stdin: { session_id, transcript_path, ... }
+                               ▼
+                  ┌────────────────────────────────┐
+                  │  $&#123;CLAUDE_PLUGIN_ROOT&#125;/         │
+                  │   hooks/reviewer.js              │
+                  │                                  │
+                  │  spawn('claude', [...], {        │
+                  │    detached: true,               │
+                  │    stdio: ['ignore', fd, fd]     │
+                  │  }).unref();                     │
+                  └──────────────┬─────────────────┘
+                                 │ spawns
+                                 ▼
+       ┌─────────────────────────────────────────────────┐
+       │  Headless reviewer subprocess (`claude -p`)      │
+       │                                                  │
+       │   • own process, own context, own prompt cache   │
+       │   • reads $TRANSCRIPT_PATH from disk             │
+       │   • tools: skill_manage, memory, Read            │
+       │   • model: auxiliary.reviewer (e.g. Haiku)       │
+       │   • prompt: rubric, active-update biased         │
+       │                                                  │
+       │   decides → patch skill / write skill /          │
+       │             update memory / no-op                │
+       └─────────────────────────────────────────────────┘
+                             │
+                             │ writes
+                             ▼
+              ┌─────────────────────────────────────┐
+              │  ~/.claude/skills/agent-authored/    │
+              │  ~/.claude/memory/MEMORY.md          │
+              │  ~/.claude/memory/USER.md            │
+              │  ~/.claude/skills/.usage.json        │
+              └─────────────────────────────────────┘
+
+       Same pattern, different cadences:
+       ─ per-turn reviewer ............ Stop hook → headless claude -p
+       ─ curator ...................... cron / session-start scheduler check
+       ─ session-search summarizer .... in-tool auxiliary call
+       ─ memory-provider extractor .... SessionEnd hook → headless claude -p
+</div>
+
+<h3><span class="label">4.1</span>Existing primitive: the <code>Stop</code> hook</h3>
+<p>Claude Code already ships a <code>Stop</code> hook that fires when the assistant finishes responding. No new hook type is needed — earlier drafts proposed a <code>PostAssistantTurn</code> hook, but <code>Stop</code> covers the same boundary. The hook receives a JSON payload on stdin containing <code>session_id</code>, <code>transcript_path</code>, and stop-reason metadata, which is exactly the surface the reviewer needs.</p>
+
+<p><strong>Hook runtime: Node.js.</strong> Claude Code ships as the <code>@anthropic-ai/claude-code</code> npm package, which means Node is necessarily present on every host that can run Claude Code. Bash fails on stock Windows; Python is widely available but not guaranteed. Node is the only runtime where the answer to "is it installed?" is the same as "is Claude Code installed?" — so it is the canonical hook language for any plugin shipped through Anthropic.</p>
+
+<p>Concrete configuration (within the plugin):</p>
+
+<pre><code>// hooks/hooks.json
+{
+  "hooks": {
+    "Stop": [{
+      "matcher": "",
+      "hooks": [{
+        "type": "command",
+        "command": "node ${CLAUDE_PLUGIN_ROOT}/hooks/reviewer.js"
+      }]
+    }]
+  }
+}</code></pre>
+
+<pre><code>#!/usr/bin/env node
+// hooks/reviewer.js — Stop hook → background post-turn reviewer.
+const fs   = require('fs');
+const os   = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const input        = JSON.parse(fs.readFileSync(0, 'utf-8'));
+const transcript   = input.transcript_path;
+const sessionId    = input.session_id;
+
+// Lockfile prevents pile-up if a previous reviewer is still running.
+const lockDir = path.join(os.homedir(), '.claude', 'locks');
+fs.mkdirSync(lockDir, { recursive: true });
+const lock = path.join(lockDir, `reviewer-${sessionId}.lock`);
+if (fs.existsSync(lock)) {
+  const pid = parseInt(fs.readFileSync(lock, 'utf-8'), 10);
+  try { process.kill(pid, 0); process.exit(0); }   // still running
+  catch { fs.unlinkSync(lock); }                   // stale lock
+}
+
+// Resolve auxiliary model from user settings.
+const settingsPath = path.join(os.homedir(), '.claude', 'settings.json');
+const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf-8'));
+const model = settings?.auxiliary?.reviewer?.model ?? 'claude-haiku-4-5';
+
+// Set up log destination.
+const logDir = path.join(os.homedir(), '.claude', 'logs', 'reviewer');
+fs.mkdirSync(logDir, { recursive: true });
+const logFd = fs.openSync(
+  path.join(logDir, `${Date.now()}-${sessionId}.log`), 'a'
+);
+
+// Spawn detached headless reviewer; do not block the user's next prompt.
+const child = spawn('claude', [
+  '-p',
+  `Review the just-completed turn at ${transcript}. ` +
+  `Decide what (if anything) to persist via memory or skill_manage. ` +
+  `Active-update bias. Be conservative.`,
+  '--allowedTools', 'memory,skill_manage,Read',
+  '--model', model,
+], { detached: true, stdio: ['ignore', logFd, logFd] });
+
+fs.writeFileSync(lock, String(child.pid));
+child.unref();</code></pre>
+
+<p>This collapses what v0.1 of this PRD proposed as a brand-new <code>PostAssistantTurn</code> hook. R-4 (formerly "new hook type") becomes R-4: "ship a reference <code>reviewer.js</code> hook script and document the <code>Stop</code> hook contract." Far cheaper to land in P1.</p>
+
+<h3><span class="label">4.2</span>Required new primitive: auxiliary model routing</h3>
+<p>Today, Claude Code uses one model. Hermes routes side tasks (vision, compression, session search summarization, curator review, per-turn reviewer) to independent <code>auxiliary.&lt;task&gt;</code> slots so users can pin a cheaper model. Add an <code>auxiliary</code> section to settings:</p>
+
+<pre><code>// ~/.claude/settings.json
+{
+  "auxiliary": {
+    "reviewer":       { "provider": "anthropic", "model": "claude-haiku-4-5" },
+    "curator":        { "provider": "anthropic", "model": "claude-haiku-4-5" },
+    "session_search": { "provider": "auto" },  // = main model
+    "extractor":      { "provider": "auto" }
+  }
+}</code></pre>
+
+<h3><span class="label">4.3</span>File system layout</h3>
+<pre><code>~/.claude/
+├── memory/
+│   ├── MEMORY.md                    # 2200 char limit
+│   └── USER.md                      # 1375 char limit
+├── skills/
+│   ├── agent-authored/              # writeable by skill_manage
+│   │   └── &lt;name&gt;/SKILL.md
+│   ├── .archive/                    # curator destination
+│   ├── .usage.json                  # telemetry sidecar
+│   ├── .curator-state.json          # last_run_at, pause flag
+│   └── .curator-backups/            # tar.gz snapshots
+├── state.db                         # SQLite + FTS5 sessions
+├── projects/                        # existing JSONL session storage
+└── logs/
+    ├── curator/&lt;ts&gt;/{REPORT.md,run.json}
+    └── reviewer/&lt;ts&gt;.json</code></pre>
+
+<h3><span class="label">4.4</span>Distribution: a Claude Code Plugin</h3>
+<p>The whole bundle ships as one Claude Code Plugin — the official packaging mechanism for distributing skills, agents, hooks, MCP servers, and slash commands together. Users install with <code>/plugin install learning-loop</code> from the marketplace, a GitHub URL, or a local path. <code>${CLAUDE_PLUGIN_ROOT}</code> resolves to the install dir at runtime, so hook scripts and bundled assets reference themselves portably.</p>
+
+<p>Plugin layout:</p>
+
+<pre><code>learning-loop/
+├── .claude-plugin/
+│   └── plugin.json              # manifest: name, version, description
+├── hooks/
+│   ├── hooks.json               # Stop, SessionStart, SessionEnd handlers
+│   ├── reviewer.js              # post-turn reviewer (Node)
+│   ├── curator-scheduler.js     # session-start curator gate (Node)
+│   └── session-indexer.js       # session-end JSONL → SQLite (Node)
+├── skills/
+│   └── learning-loop/SKILL.md   # docs the agent loads on relevant turns
+├── commands/
+│   ├── curator-status.md        # /curator-status slash command
+│   ├── curator-rollback.md      # /curator-rollback
+│   ├── memory-show.md           # /memory-show
+│   └── sessions-search.md       # /sessions-search &lt;query&gt;
+├── .mcp.json                    # registers learning-loop MCP server
+├── mcp-server/                  # bundled Node MCP server
+│   └── index.js                 # exposes skill_manage, memory, session_search
+└── README.md                    # install + setup walkthrough</code></pre>
+
+<p>What the plugin <em>can</em> install: hooks, slash commands, skills, MCP servers, and agents. What it <em>cannot</em> install: top-level <code>claude</code> CLI subcommands (no <code>claude curator status</code>) and direct edits to user <code>settings.json</code> (the <code>auxiliary.*</code> block in §4.2 must be written by the user or by a setup slash command on first run). Both are accepted constraints — the slash-command equivalents are good enough, and a guided <code>/learning-loop-setup</code> command can scaffold the settings block in one step.</p>
+
+<div class="callout">
+  <div class="callout-label">Tools come via MCP</div>
+  <p><code>skill_manage</code>, <code>memory</code>, and <code>session_search</code> are exposed by the bundled MCP server in <code>mcp-server/</code>. The plugin's <code>.mcp.json</code> registers the server at install time. This means the tools are MCP-provided rather than native Claude Code tools — a difference users will see only in the permission prompt the first time each tool runs.</p>
+</div>
+
+<!-- ===== SECTION 5 ===== -->
+<h2 class="section" id="requirements"><span class="num">§ 05</span>Detailed requirements</h2>
+<p class="lede">A reference table of every new tool, file, hook, and CLI surface.</p>
+
+<table>
+  <thead>
+    <tr><th>ID</th><th>Surface</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>R-1</td><td>tool · <code>skill_manage</code></td><td>Six actions: create, patch, edit, delete, write_file, remove_file. Writes restricted to <code>~/.claude/skills/agent-authored/</code>.</td></tr>
+    <tr><td>R-2</td><td>tool · <code>memory</code></td><td>Three actions: add, replace, remove. Two targets: memory, user. Substring matching on <code>old_text</code>. Char-limit enforcement.</td></tr>
+    <tr><td>R-3</td><td>tool · <code>session_search</code></td><td>FTS5 query, project scope, time window. Returns LLM-summarized matches.</td></tr>
+    <tr><td>R-4</td><td>hook script · <code>reviewer.js</code></td><td>Reference <code>Stop</code> hook implementation in Node.js (guaranteed runtime). Reads <code>transcript_path</code> from stdin; backgrounds a detached headless <code>claude -p</code> subprocess with restricted toolset and auxiliary model. PID-based lockfile prevents pile-up. <em>No new hook type required.</em></td></tr>
+    <tr><td>R-5</td><td>scheduler</td><td>Curator schedule check on session start; idle gating; 7-day default.</td></tr>
+    <tr><td>R-6</td><td>indexer</td><td>Session JSONL → SQLite + FTS5 sync. Migration on schema bump.</td></tr>
+    <tr><td>R-7</td><td>slash · curator</td><td><code>/curator-status</code> (inspector) and <code>/curator-rollback</code>. Floor surface; expand only on demonstrated demand.</td></tr>
+    <tr><td>R-8</td><td>slash · memory</td><td><code>/memory-show</code> (dump current MEMORY.md and USER.md) and <code>/learning-loop-setup</code> (one-shot scaffolder for <code>auxiliary.*</code> settings + memory provider selection).</td></tr>
+    <tr><td>R-9</td><td>slash · sessions</td><td><code>/sessions-search &lt;query&gt;</code>. <code>list</code> and <code>show</code> deferred.</td></tr>
+    <tr><td>R-10</td><td>settings</td><td><code>auxiliary.*</code> model routing block; <code>memory.provider</code>; <code>curator.{enabled,interval_hours,min_idle_hours,stale_after_days,archive_after_days}</code>.</td></tr>
+    <tr><td>R-11</td><td>memory provider api</td><td><code>MemoryProvider</code> ABC delivered as MCP server. Reference Honcho implementation packaged separately.</td></tr>
+    <tr><td>R-12</td><td>security</td><td>Memory entries scanned for injection patterns and invisible Unicode before write. Skill-creation paths sandboxed to agent-authored dir.</td></tr>
+    <tr><td>R-13</td><td>plugin packaging</td><td>Whole bundle ships as a Claude Code Plugin (<code>.claude-plugin/plugin.json</code> manifest + components at root). Hooks, slash commands, MCP server, and skills all in one installable unit. Marketplace-submittable.</td></tr>
+  </tbody>
+</table>
+
+<!-- ===== SECTION 6 ===== -->
+<h2 class="section" id="phases"><span class="num">§ 06</span>Implementation phases</h2>
+<p class="lede">Ship the substrate first, the loop second, the user model last.</p>
+
+<h3><span class="label">P1</span>Foundations</h3>
+<ul>
+  <li>R-2 <code>memory</code> tool + MEMORY.md / USER.md (no provider yet).</li>
+  <li>R-4 reference <code>reviewer.js</code> using existing <code>Stop</code> hook (no new hook type).</li>
+  <li>R-10 <code>auxiliary.*</code> settings block.</li>
+  <li>R-12 security scanning.</li>
+  <li>R-13 plugin scaffold — empty plugin that installs cleanly.</li>
+</ul>
+<p>Exit criteria: <code>/plugin install learning-loop</code> from a local path succeeds; <code>memory</code> tool callable in any session; <code>Stop</code> hook reliably triggers a backgrounded <code>claude -p</code> subprocess that exits cleanly; auxiliary model routing validated end-to-end.</p>
+
+<h3><span class="label">P2</span>The skill loop</h3>
+<ul>
+  <li>R-1 <code>skill_manage</code> tool (via plugin's MCP server).</li>
+  <li>Telemetry sidecar (<code>.usage.json</code>).</li>
+  <li>Per-turn reviewer wired to the <code>Stop</code> hook with <code>auxiliary.reviewer</code> routing.</li>
+</ul>
+<p>Exit criteria: a deliberate failed-then-recovered task in dogfood produces a written skill and a usage entry; subsequent invocation patches it.</p>
+
+<h3><span class="label">P3</span>Curator</h3>
+<ul>
+  <li>R-5 scheduler + R-7 slash commands (<code>/curator-status</code>, <code>/curator-rollback</code>).</li>
+  <li>Backup/rollback + per-run reports.</li>
+  <li>Pinning.</li>
+</ul>
+<p>Exit criteria: a 7-day-old skill library transitions stale entries deterministically; LLM review proposes consolidations on a synthetic library with overlap; <code>/curator-rollback</code> restores prior state byte-for-byte.</p>
+
+<h3><span class="label">P4</span>Session search</h3>
+<ul>
+  <li>R-6 indexer (SessionEnd hook + initial backfill).</li>
+  <li>R-3 <code>session_search</code> tool with summarization.</li>
+  <li>R-9 <code>/sessions-search</code> slash command.</li>
+</ul>
+<p>Exit criteria: search latency &lt; 2s on 10K-message corpus; summarization survives auxiliary model failover.</p>
+
+<h3><span class="label">P5</span>External user modeling</h3>
+<ul>
+  <li>R-11 <code>MemoryProvider</code> contract published.</li>
+  <li>Honcho reference implementation as a separate MCP server, declared in the plugin's <code>.mcp.json</code>.</li>
+  <li>R-8 <code>/learning-loop-setup</code> for provider selection.</li>
+</ul>
+<p>Exit criteria: Honcho-enabled session injects user representation into the system prompt; turns sync after response; session-end extraction runs without blocking.</p>
+
+<!-- ===== SECTION 7 ===== -->
+<h2 class="section" id="risks"><span class="num">§ 07</span>Risks &amp; mitigations</h2>
+<p class="lede">Where this could go wrong, and what we do about it.</p>
+
+<table>
+  <thead><tr><th>Risk</th><th>Surface</th><th>Mitigation</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>R-A</td>
+      <td>Reviewer adds latency to every turn</td>
+      <td>Backgrounded with Node's <code>spawn(..., {detached: true})</code> + <code>child.unref()</code> — does not block user's next prompt. PID-based lockfile prevents pile-up if reviewer is still running when next turn ends. Cap subprocess wall time at 60s. Route to fastest auxiliary model.</td>
+    </tr>
+    <tr>
+      <td>R-A2</td>
+      <td>Subprocess cold-start cost (auth, config load, model warmup) per turn</td>
+      <td>Cold start is the price of process isolation, but it runs async so it is invisible to the user as long as it completes before they need its output (next session start). Monitor median spawn → exit time; if &gt; 5s consistently, consider a long-running reviewer daemon as a follow-up.</td>
+    </tr>
+    <tr>
+      <td>R-B</td>
+      <td>Reviewer creates skill sprawl</td>
+      <td>Active-update bias: prefer patching the just-loaded skill. Curator consolidates on a 7-day cadence. Pinning protects user-trusted skills.</td>
+    </tr>
+    <tr>
+      <td>R-C</td>
+      <td>Memory injects prompt-injection payload</td>
+      <td>Scan on write (denylist + invisible-Unicode block). Frozen-at-session-start prevents within-session escalation. Audit log of every memory write.</td>
+    </tr>
+    <tr>
+      <td>R-D</td>
+      <td>Curator deletes a skill the user wanted</td>
+      <td>Never auto-delete — only archive. Pre-run tar.gz snapshot. <code>rollback</code> restores byte-for-byte. First-run defer + dry-run guidance in onboarding.</td>
+    </tr>
+    <tr>
+      <td>R-E</td>
+      <td>Auxiliary model unavailable</td>
+      <td>Fallback chain per auxiliary slot (mirror Hermes' design). Skip-and-log if all fallbacks fail; never fail the user-facing turn.</td>
+    </tr>
+    <tr>
+      <td>R-F</td>
+      <td>Provenance ambiguity (user-authored vs. agent-authored skills)</td>
+      <td>Hard directory split: <code>~/.claude/skills/</code> = user; <code>~/.claude/skills/agent-authored/</code> = curator scope. Bundled skills live elsewhere entirely. Migration tool for existing users.</td>
+    </tr>
+    <tr>
+      <td>R-G</td>
+      <td>Compression is not yet a Claude Code primitive</td>
+      <td>Defer session lineage tracking (parent_session_id) until compression ships. Index only complete sessions for now.</td>
+    </tr>
+    <tr>
+      <td>R-H</td>
+      <td>External memory provider becomes a hard dependency</td>
+      <td>Built-in memory always works alone. Provider is additive. Single-select, never auto-enabled.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===== SECTION 8 ===== -->
+<h2 class="section" id="open"><span class="num">§ 08</span>Open questions</h2>
+<p class="lede">Calls that need to be made before P1.</p>
+
+<ol>
+  <li><strong>Reviewer cadence:</strong> per-turn or per-session-end? Hermes runs per-turn, but Claude Code's interactive sessions are often longer-lived. A per-session-end reviewer is cheaper but loses the active-update bias. <em>Proposal: per-turn with 30s cap and async writes; revisit after dogfood telemetry.</em></li>
+  <li><strong>Project scoping:</strong> should MEMORY.md and USER.md be global, project-scoped, or both? CLAUDE.md is project-scoped. <em>Proposal: USER.md global; MEMORY.md both, with project taking precedence in injection.</em></li>
+  <li><strong>Skill discovery for agent-authored skills:</strong> do they appear as slash commands like Hermes', or only as auto-loaded references? <em>Proposal: slash commands, with a clear visual indicator they are agent-authored.</em></li>
+  <li><strong>Honcho packaging:</strong> built-in plugin, separately-installed MCP server, or both? <em>Proposal: MCP server, packaged for one-command install via <code>claude memory setup honcho</code>.</em></li>
+  <li><strong>Backfill strategy:</strong> for existing Claude Code users, do we index historical sessions retroactively, or start fresh on rollout? <em>Proposal: opt-in backfill via <code>/sessions-reindex</code> on first install.</em></li>
+  <li><strong>Telemetry to Anthropic:</strong> should curator runs and reviewer firings emit anonymized usage metrics (with user opt-in)? Useful for tuning cadences. <em>Defer to privacy review.</em></li>
+</ol>
+
+<!-- ===== ORNAMENT ===== -->
+<div class="ornament">· · ·</div>
+
+<!-- ===== APPENDIX ===== -->
+<div class="appendix">
+<h2 class="section" id="appendix"><span class="num">Appendix · A</span>Hermes → Claude Code mapping</h2>
+<p class="lede">A one-to-one cross-reference for reviewers familiar with the Hermes codebase.</p>
+
+<table class="mapping">
+  <thead><tr><th>Hermes</th><th>Claude Code (proposed)</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>AIAgent (run_agent.py)</td><td>existing agent loop</td><td>No replacement needed.</td></tr>
+    <tr><td>skill_manage tool</td><td>skill_manage</td><td>Same six actions, same semantics.</td></tr>
+    <tr><td>~/.hermes/skills/</td><td>~/.claude/skills/agent-authored/</td><td>Hard directory split for provenance.</td></tr>
+    <tr><td>.bundled_manifest</td><td>install-time skill registry</td><td>Bundled skills excluded from curator.</td></tr>
+    <tr><td>.hub/lock.json</td><td>(N/A initially)</td><td>Skill hub is out of scope for v1.</td></tr>
+    <tr><td>.usage.json</td><td>~/.claude/skills/.usage.json</td><td>Identical schema.</td></tr>
+    <tr><td>memory tool</td><td>memory</td><td>Same actions, targets, char limits.</td></tr>
+    <tr><td>MEMORY.md / USER.md</td><td>~/.claude/memory/{MEMORY,USER}.md</td><td>Frozen-at-session-start injection.</td></tr>
+    <tr><td>session_search tool</td><td>session_search</td><td>FTS5 + LLM summarization.</td></tr>
+    <tr><td>~/.hermes/state.db</td><td>~/.claude/state.db</td><td>SQLite + FTS5.</td></tr>
+    <tr><td>cron-ticker thread</td><td>session-start scheduler check</td><td>Claude Code is not always-on; gate on session start.</td></tr>
+    <tr><td>auxiliary.&lt;task&gt;</td><td>auxiliary.&lt;task&gt; in settings.json</td><td>Per-task model routing.</td></tr>
+    <tr><td>Background AIAgent fork</td><td>Stop hook → headless <code>claude -p</code> subprocess</td><td>Process-level isolation, not in-process fork. Reviewer reads transcript from disk rather than inheriting it in memory.</td></tr>
+    <tr><td>Memory provider plugins</td><td>MCP server + MemoryProvider ABC</td><td>Honcho as reference.</td></tr>
+    <tr><td>Honcho dialectic</td><td>same Honcho integration</td><td>Reuse upstream client; no in-house algorithm.</td></tr>
+    <tr><td>hermes curator CLI</td><td><code>/curator-status</code> + <code>/curator-rollback</code> slash commands</td><td>Floor surface; nine subcommands → two. Plugins extend slash commands, not the top-level <code>claude</code> binary.</td></tr>
+    <tr><td>~/.hermes/logs/curator/</td><td>~/.claude/logs/curator/</td><td>Same per-run report layout.</td></tr>
+  </tbody>
+</table>
+
+<h3><span class="label">A.2</span>Source references</h3>
+<ul>
+  <li><strong>Hermes architecture:</strong> hermes-agent.nousresearch.com/docs/developer-guide/architecture</li>
+  <li><strong>Skills system:</strong> hermes-agent.nousresearch.com/docs/user-guide/features/skills</li>
+  <li><strong>Curator:</strong> hermes-agent.nousresearch.com/docs/user-guide/features/curator</li>
+  <li><strong>Memory:</strong> hermes-agent.nousresearch.com/docs/user-guide/features/memory</li>
+  <li><strong>Memory providers:</strong> hermes-agent.nousresearch.com/docs/user-guide/features/memory-providers</li>
+  <li><strong>v0.12.0 release notes:</strong> github.com/NousResearch/hermes-agent/blob/main/RELEASE_v0.12.0.md (per-turn reviewer specifics)</li>
+</ul>
+
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div>PRD-001 · Draft v0.3</div>
+  <div>End of document</div>
+</footer>
+
+</div>
+</body>
+</html>

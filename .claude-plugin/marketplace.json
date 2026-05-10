@@ -1,0 +1,20 @@
+{
+  "name": "loam",
+  "owner": {
+    "name": "Mark Angler",
+    "email": "Mark.angler@outlook.com",
+    "url": "https://github.com/markangler"
+  },
+  "metadata": {
+    "description": "Loam — a learning loop for Claude Code.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "loam",
+      "source": ".",
+      "description": "Autonomous skills, persistent memory, cross-session search, bundled Honcho.",
+      "version": "0.1.0"
+    }
+  ]
+}

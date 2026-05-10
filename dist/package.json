@@ -1,0 +1,7 @@
+{
+  "name": "loam-dist",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pre-built Loam plugin bundle. Built from repo root; do not edit by hand.",
+  "type": "commonjs"
+}
