@@ -16,9 +16,4 @@ coverage/
 .idea/
 
 # Loam-managed artifacts (these live in the user's project, not in this repo)
-.claude/locks/
-.claude/logs/
-.claude/state.db
-.claude/state.db-journal
-.claude/state.db-wal
-.claude/state.db-shm
+.claude/
